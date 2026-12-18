@@ -10,6 +10,20 @@ RefFloat keeps your reference sheets floating smoothly above your drawing, paint
 
 ---
 
+## Demo
+
+<p align="center">
+  <a href="https://github.com/Lavesh-Kartik/RefFloat/releases/download/v1.0.0/RefFloat-demo.mp4">
+    <img src="demo-preview.jpg" alt="RefFloat Studio Demo Preview" width="800" />
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/Lavesh-Kartik/RefFloat/releases/download/v1.0.0/RefFloat-demo.mp4"><strong>Watch full 1080p Demo Video (30s MP4)</strong></a>
+</p>
+
+---
+
 ## Download (Windows 10 / 11 x64)
 
 - Download **`RefFloat.exe`** from the [**Latest Release**](../../releases/latest).
