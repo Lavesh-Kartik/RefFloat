@@ -13,13 +13,11 @@ RefFloat keeps your reference sheets floating smoothly above your drawing, paint
 ## Demo
 
 <p align="center">
-  <a href="https://github.com/Lavesh-Kartik/RefFloat/releases/download/v1.0.0/RefFloat-demo.mp4">
-    <img src="demo-preview.jpg" alt="RefFloat Studio Demo Preview" width="800" />
-  </a>
+  <img src="demo-preview.gif" alt="RefFloat Demo" width="840" />
 </p>
 
 <p align="center">
-  <a href="https://github.com/Lavesh-Kartik/RefFloat/releases/download/v1.0.0/RefFloat-demo.mp4"><strong>Watch full 1080p Demo Video (30s MP4)</strong></a>
+  <a href="https://github.com/Lavesh-Kartik/RefFloat/releases/download/v1.0.0/RefFloat-demo.mp4">Download full 1080p MP4 with sound</a>
 </p>
 
 ---
