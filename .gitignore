@@ -7,10 +7,11 @@ obj/
 *.suo
 *.cache
 
-# Local publish outputs (distributed via GitHub Releases)
+# Local publish & draft outputs (distributed via GitHub Releases)
 publish/
 publish-latest/
 release/
+demo-video/
 
 # Local planning notes
 reffloat-app.md
