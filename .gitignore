@@ -1,0 +1,21 @@
+# Build artifacts & IDE caches
+bin/
+obj/
+.vs/
+*.pdb
+*.user
+*.suo
+*.cache
+
+# Local publish outputs (distributed via GitHub Releases)
+publish/
+publish-latest/
+release/
+
+# Local planning notes
+reffloat-app.md
+
+# OS junk
+.DS_Store
+Thumbs.db
+Desktop.ini

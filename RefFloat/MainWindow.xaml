@@ -1,0 +1,900 @@
+﻿<Window x:Class="RefFloat.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="RefFloat"
+        Icon="pack://application:,,,/Assets/reffloat.ico"
+        Width="540"
+        Height="680"
+        MinWidth="340"
+        MinHeight="340"
+        WindowStyle="None"
+        AllowsTransparency="False"
+        ResizeMode="CanResize"
+        Topmost="True"
+        AllowDrop="True"
+        Focusable="True"
+        Background="#111113"
+        Foreground="#E4E4E7"
+        ShowInTaskbar="True"
+        SnapsToDevicePixels="True"
+        UseLayoutRounding="True">
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="0"
+                            ResizeBorderThickness="6"
+                            GlassFrameThickness="0"
+                            CornerRadius="0" />
+    </shell:WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+    </Window.Resources>
+
+    <Window.ContextMenu>
+        <ContextMenu Background="#18181C" Foreground="#E4E4E7" BorderBrush="#2D2D33" BorderThickness="1">
+            <MenuItem Header="Paste Image (Ctrl+V)" Click="PasteMenuItem_Click" />
+            <MenuItem Header="Open Image..." Click="AddImageMenuItem_Click" />
+            <MenuItem Header="New Board (Ctrl+N)" Click="NewBoardButton_Click" />
+            <MenuItem Header="Rename Board (F2)" Click="RenameBoardMenuItem_Click" />
+            <Separator Background="#232327" />
+            <MenuItem x:Name="CtxSelectMenuItem" Header="Select / Arrange (V)" IsCheckable="True" IsChecked="True" Click="CtxSelectMenuItem_Click" />
+            <MenuItem x:Name="CtxPanMenuItem" Header="Hand Tool (P)" IsCheckable="True" Click="CtxPanMenuItem_Click" />
+            <MenuItem x:Name="CtxEyedropperMenuItem" Header="Eyedropper Hex (I / Hold Ctrl)" IsCheckable="True" Click="CtxEyedropperMenuItem_Click" />
+            <MenuItem Header="Fit Board (R)" Click="FitBoardButton_Click" />
+            <MenuItem Header="Flip Selected (H)" Click="FlipSelectedMenuItem_Click" />
+            <MenuItem x:Name="CtxSnapMenuItem" Header="Smart Snap (S)" IsCheckable="True" IsChecked="True" Click="CtxSnapMenuItem_Click" />
+            <Separator Background="#232327" />
+            <MenuItem x:Name="CtxTopmostMenuItem" Header="Always on Top (T)" IsCheckable="True" IsChecked="True" Click="CtxTopmostMenuItem_Click" />
+            <MenuItem x:Name="CtxSwiperMenuItem" Header="Show Bottom Boards (B)" IsCheckable="True" IsChecked="True" Click="CtxSwiperMenuItem_Click" />
+            <MenuItem x:Name="CtxLockMenuItem" Header="Lock Click-Through (Ctrl+Alt+T)" IsCheckable="True" Click="CtxLockMenuItem_Click" />
+            <Separator Background="#232327" />
+            <MenuItem Header="Undo (Ctrl+Z)" Click="UndoMenuItem_Click" />
+            <MenuItem Header="Redo (Ctrl+Y)" Click="RedoMenuItem_Click" />
+            <MenuItem Header="Copy Selected Image (Ctrl+C)" Click="CopySelectedMenuItem_Click" />
+            <MenuItem Header="Delete Selected Image (Del)" Click="DeleteSelectedMenuItem_Click" />
+            <MenuItem Header="Clear Active Board" Click="ClearBoardButton_Click" />
+            <Separator Background="#232327" />
+            <MenuItem Header="Minimize to Tray" Click="MinimizeButton_Click" />
+            <MenuItem Header="Close RefFloat" Click="CloseButton_Click" />
+        </ContextMenu>
+    </Window.ContextMenu>
+
+    <Border x:Name="RootBorder" BorderBrush="#232327" BorderThickness="1" Background="#111113">
+        <Grid x:Name="RootGrid">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="38" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Row 0: Top Title Bar (Window drag handle only here) -->
+            <Border x:Name="TopBar"
+                    Grid.Row="0"
+                    Background="#141416"
+                    BorderBrush="#232327"
+                    BorderThickness="0,0,0,1"
+                    Padding="14,0,6,0"
+                    MouseLeftButtonDown="TopBar_MouseLeftButtonDown">
+                <DockPanel LastChildFill="True">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Style="{StaticResource TitleBtnStyle}"
+                                ToolTip="Minimize to System Tray"
+                                Click="MinimizeButton_Click">
+                            <Path Width="10" Height="1.5" Stretch="Uniform"
+                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  Data="M0,0 H10 V1.5 H0 Z" />
+                        </Button>
+
+                        <Button Style="{StaticResource TitleBtnStyle}"
+                                ToolTip="Maximize / Restore"
+                                Click="MaximizeButton_Click">
+                            <Path Width="9.5" Height="9.5" Stretch="Uniform"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.3"
+                                  Data="M1,1 H9 V9 H1 Z" />
+                        </Button>
+
+                        <Button Style="{StaticResource CloseBtnStyle}"
+                                ToolTip="Close RefFloat"
+                                Click="CloseButton_Click">
+                            <Path Width="9.5" Height="9.5" Stretch="Uniform"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.4"
+                                  Data="M1,1 L9,9 M9,1 L1,9" />
+                        </Button>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="RefFloat"
+                                   FontSize="13"
+                                   FontWeight="Medium"
+                                   Foreground="#E4E4E7"
+                                   VerticalAlignment="Center" />
+                        <TextBlock x:Name="BoardNameText"
+                                   Text=""
+                                   FontSize="11.5"
+                                   Foreground="#A1A1AA"
+                                   Margin="10,0,0,0"
+                                   VerticalAlignment="Center"
+                                   Cursor="Hand"
+                                   ToolTip="Double-click or press F2 to rename board"
+                                   MouseLeftButtonDown="BoardNameText_MouseLeftButtonDown" />
+                        <TextBox x:Name="BoardRenameBox"
+                                 Visibility="Collapsed"
+                                 Margin="8,0,0,0"
+                                 Padding="5,1"
+                                 MinWidth="96"
+                                 MaxWidth="180"
+                                 MaxLength="32"
+                                 FontSize="11.5"
+                                 Background="#1F1F26"
+                                 Foreground="#F4F4F5"
+                                 BorderBrush="#4A4A55"
+                                 BorderThickness="1"
+                                 CaretBrush="#F4F4F5"
+                                 VerticalAlignment="Center"
+                                 KeyDown="BoardRenameBox_KeyDown"
+                                 LostKeyboardFocus="BoardRenameBox_LostKeyboardFocus" />
+                        <TextBlock x:Name="CounterText"
+                                   Text=""
+                                   FontSize="11.5"
+                                   Foreground="#686870"
+                                   Margin="4,0,0,0"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- Row 1: Infinite Canvas Workspace -->
+            <Grid x:Name="WorkspaceRow"
+                  Grid.Row="1"
+                  Background="#111113"
+                  ClipToBounds="True"
+                  MouseMove="WorkspaceRow_MouseMove"
+                  MouseLeave="WorkspaceRow_MouseLeave">
+                <Grid x:Name="ViewportGrid"
+                      ClipToBounds="True"
+                      MouseLeftButtonDown="ViewportGrid_MouseLeftButtonDown"
+                      MouseDown="ViewportGrid_MouseDown"
+                      MouseMove="ViewportGrid_MouseMove"
+                      MouseLeftButtonUp="ViewportGrid_MouseLeftButtonUp"
+                      MouseUp="ViewportGrid_MouseUp"
+                      LostMouseCapture="ViewportGrid_LostMouseCapture"
+                      MouseWheel="ViewportGrid_MouseWheel">
+                    <Grid.Background>
+                        <DrawingBrush x:Name="DotGridBrush"
+                                      TileMode="Tile"
+                                      Viewport="0,0,28,28"
+                                      ViewportUnits="Absolute">
+                            <DrawingBrush.Drawing>
+                                <DrawingGroup>
+                                    <GeometryDrawing Brush="#111113">
+                                        <GeometryDrawing.Geometry>
+                                            <RectangleGeometry Rect="0,0,28,28" />
+                                        </GeometryDrawing.Geometry>
+                                    </GeometryDrawing>
+                                    <GeometryDrawing Brush="#1D1D23">
+                                        <GeometryDrawing.Geometry>
+                                            <EllipseGeometry Center="14,14" RadiusX="0.85" RadiusY="0.85" />
+                                        </GeometryDrawing.Geometry>
+                                    </GeometryDrawing>
+                                </DrawingGroup>
+                            </DrawingBrush.Drawing>
+                        </DrawingBrush>
+                    </Grid.Background>
+
+                    <!-- Infinite World Canvas -->
+                    <ItemsControl x:Name="WorldItemsControl"
+                                  HorizontalAlignment="Left"
+                                  VerticalAlignment="Top"
+                                  Width="1"
+                                  Height="1"
+                                  ClipToBounds="False">
+                        <ItemsControl.RenderTransform>
+                            <TransformGroup>
+                                <ScaleTransform x:Name="CameraZoom" ScaleX="1" ScaleY="1" />
+                                <TranslateTransform x:Name="CameraPan" X="0" Y="0" />
+                            </TransformGroup>
+                        </ItemsControl.RenderTransform>
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <Canvas Width="1" Height="1" ClipToBounds="False" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemContainerStyle>
+                            <Style TargetType="ContentPresenter">
+                                <Setter Property="Canvas.Left" Value="{Binding X}" />
+                                <Setter Property="Canvas.Top" Value="{Binding Y}" />
+                                <Setter Property="Panel.ZIndex" Value="{Binding ZIndex}" />
+                            </Style>
+                        </ItemsControl.ItemContainerStyle>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Width="{Binding DisplayWidth}"
+                                      Height="{Binding DisplayHeight}"
+                                      Background="Transparent"
+                                      RenderTransformOrigin="0.5,0.5"
+                                      MouseLeftButtonDown="CanvasItem_MouseLeftButtonDown"
+                                      MouseMove="CanvasItem_MouseMove"
+                                      MouseLeftButtonUp="CanvasItem_MouseLeftButtonUp"
+                                      LostMouseCapture="CanvasItem_LostMouseCapture">
+                                    <Grid.RenderTransform>
+                                        <RotateTransform Angle="{Binding Rotation}" />
+                                    </Grid.RenderTransform>
+                                    <Grid.ContextMenu>
+                                        <ContextMenu Background="#18181C" Foreground="#E4E4E7" BorderBrush="#2D2D33" BorderThickness="1">
+                                            <MenuItem Header="Copy Image (Ctrl+C)" Click="CopyItemContext_Click" />
+                                            <MenuItem Header="Flip Horizontal (H)" Click="FlipItemContext_Click" />
+                                            <MenuItem Header="Rotate Left 90° (Q)" Click="RotateLeftContext_Click" />
+                                            <MenuItem Header="Rotate Right 90° (E)" Click="RotateRightContext_Click" />
+                                            <MenuItem Header="Reset Rotation (Shift+R)" Click="ResetRotationContext_Click" />
+                                            <MenuItem Header="Bring to Front" Click="BringToFrontContext_Click" />
+                                            <Separator Background="#232327" />
+                                            <MenuItem Header="Delete Image (Del)" Click="DeleteItemContext_Click" />
+                                        </ContextMenu>
+                                    </Grid.ContextMenu>
+
+                                    <Image Source="{Binding DisplayBitmap}"
+                                           Stretch="Fill"
+                                           RenderOptions.BitmapScalingMode="HighQuality"
+                                           RenderTransformOrigin="0.5,0.5">
+                                        <Image.RenderTransform>
+                                            <ScaleTransform ScaleX="{Binding FlipScaleX}" ScaleY="1" />
+                                        </Image.RenderTransform>
+                                    </Image>
+
+                                    <!-- Selected Item Chrome (Border + 4 Corner Resize Handles + Drag-Out Handle) -->
+                                    <Grid Visibility="{Binding IsSelected, Converter={StaticResource BoolToVis}}">
+                                        <Border BorderBrush="#E4E4E7"
+                                                BorderThickness="1.5"
+                                                IsHitTestVisible="False" />
+
+                                        <!-- Outbound File Transfer Handle (Drag into external apps or folders) -->
+                                        <Border HorizontalAlignment="Right"
+                                                VerticalAlignment="Top"
+                                                Margin="0,7,7,0"
+                                                Width="24"
+                                                Height="24"
+                                                CornerRadius="6"
+                                                Background="#D918181C"
+                                                BorderBrush="#3A3A44"
+                                                BorderThickness="1"
+                                                Cursor="Hand"
+                                                ToolTip="Drag out to transfer PNG to another app or folder (or Alt+Drag image)"
+                                                MouseLeftButtonDown="DragOutHandle_MouseLeftButtonDown"
+                                                MouseMove="DragOutHandle_MouseMove"
+                                                MouseLeftButtonUp="DragOutHandle_MouseLeftButtonUp">
+                                            <Path Width="11"
+                                                  Height="11"
+                                                  Stretch="Uniform"
+                                                  Stroke="#E4E4E7"
+                                                  StrokeThickness="1.5"
+                                                  StrokeLineJoin="Round"
+                                                  StrokeStartLineCap="Round"
+                                                  StrokeEndLineCap="Round"
+                                                  Data="M14,3 H21 V10 M10,14 L21,3 M19,14 V19 C19,20.1 18.1,21 17,21 H5 C3.9,21 3,20.1 3,19 V7 C3,5.9 3.9,5 5,5 H10" />
+                                        </Border>
+
+                                        <!-- Corner Resize Handles (Alt+Drag to rotate) -->
+                                        <Border Tag="NW"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Top"
+                                                Margin="-4,-4,0,0"
+                                                Width="9"
+                                                Height="9"
+                                                CornerRadius="2"
+                                                Background="#1A1A1E"
+                                                BorderBrush="#E4E4E7"
+                                                BorderThickness="1.5"
+                                                Cursor="SizeNWSE"
+                                                ToolTip="Drag to resize · Alt+Drag to rotate"
+                                                MouseLeftButtonDown="ResizeHandle_MouseLeftButtonDown"
+                                                MouseMove="ResizeHandle_MouseMove"
+                                                MouseLeftButtonUp="ResizeHandle_MouseLeftButtonUp"
+                                                LostMouseCapture="ResizeHandle_LostMouseCapture" />
+
+                                        <Border Tag="NE"
+                                                HorizontalAlignment="Right"
+                                                VerticalAlignment="Top"
+                                                Margin="0,-4,-4,0"
+                                                Width="9"
+                                                Height="9"
+                                                CornerRadius="2"
+                                                Background="#1A1A1E"
+                                                BorderBrush="#E4E4E7"
+                                                BorderThickness="1.5"
+                                                Cursor="SizeNESW"
+                                                ToolTip="Drag to resize · Alt+Drag to rotate"
+                                                MouseLeftButtonDown="ResizeHandle_MouseLeftButtonDown"
+                                                MouseMove="ResizeHandle_MouseMove"
+                                                MouseLeftButtonUp="ResizeHandle_MouseLeftButtonUp"
+                                                LostMouseCapture="ResizeHandle_LostMouseCapture" />
+
+                                        <Border Tag="SW"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Bottom"
+                                                Margin="-4,0,0,-4"
+                                                Width="9"
+                                                Height="9"
+                                                CornerRadius="2"
+                                                Background="#1A1A1E"
+                                                BorderBrush="#E4E4E7"
+                                                BorderThickness="1.5"
+                                                Cursor="SizeNESW"
+                                                ToolTip="Drag to resize · Alt+Drag to rotate"
+                                                MouseLeftButtonDown="ResizeHandle_MouseLeftButtonDown"
+                                                MouseMove="ResizeHandle_MouseMove"
+                                                MouseLeftButtonUp="ResizeHandle_MouseLeftButtonUp"
+                                                LostMouseCapture="ResizeHandle_LostMouseCapture" />
+
+                                        <Border Tag="SE"
+                                                HorizontalAlignment="Right"
+                                                VerticalAlignment="Bottom"
+                                                Margin="0,0,-4,-4"
+                                                Width="9"
+                                                Height="9"
+                                                CornerRadius="2"
+                                                Background="#1A1A1E"
+                                                BorderBrush="#E4E4E7"
+                                                BorderThickness="1.5"
+                                                Cursor="SizeNWSE"
+                                                ToolTip="Drag to resize · Alt+Drag to rotate"
+                                                MouseLeftButtonDown="ResizeHandle_MouseLeftButtonDown"
+                                                MouseMove="ResizeHandle_MouseMove"
+                                                MouseLeftButtonUp="ResizeHandle_MouseLeftButtonUp"
+                                                LostMouseCapture="ResizeHandle_LostMouseCapture" />
+                                    </Grid>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- Smart Snap Alignment Guides (screen-space, always 1px crisp) -->
+                    <Line x:Name="SnapVLine"
+                          Visibility="Collapsed"
+                          IsHitTestVisible="False"
+                          Stroke="#A1A1AA"
+                          StrokeThickness="1"
+                          StrokeDashArray="3 3" />
+                    <Line x:Name="SnapHLine"
+                          Visibility="Collapsed"
+                          IsHitTestVisible="False"
+                          Stroke="#A1A1AA"
+                          StrokeThickness="1"
+                          StrokeDashArray="3 3" />
+
+                    <!-- Multi-Select Marquee Rectangle (screen-space) -->
+                    <Canvas x:Name="MarqueeOverlay" IsHitTestVisible="False">
+                        <Rectangle x:Name="MarqueeRect"
+                                   Visibility="Collapsed"
+                                   Fill="#22E4E4E7"
+                                   Stroke="#A1A1AA"
+                                   StrokeThickness="1"
+                                   StrokeDashArray="3 2" />
+                    </Canvas>
+
+                    <!-- Clean Empty Board State -->
+                    <StackPanel x:Name="EmptyStatePanel"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Margin="24,20,24,60">
+                        <Path Width="36"
+                              Height="36"
+                              Stretch="Uniform"
+                              HorizontalAlignment="Center"
+                              Margin="0,0,0,14"
+                              Stroke="#8E8E93"
+                              StrokeThickness="1.5"
+                              StrokeLineJoin="Round"
+                              StrokeStartLineCap="Round"
+                              StrokeEndLineCap="Round"
+                              Data="M4,6 C4,4.9 4.9,4 6,4 H18 C19.1,4 20,4.9 20,6 V13 M4,6 V18 C4,19.1 4.9,20 6,20 H13 M8.5,9.5 A1.2,1.2 0 1 1 8.5,9.51 M5,16 L9.5,11.5 L13.5,15.5 M18,21 V15 M15.5,17.5 L18,15 L20.5,17.5" />
+                        <TextBlock Text="Drop images onto the canvas"
+                                   FontSize="14.5"
+                                   FontWeight="SemiBold"
+                                   Foreground="#F4F4F5"
+                                   HorizontalAlignment="Center" />
+                        <TextBlock Text="Ctrl+V to paste · Always on top"
+                                   FontSize="12"
+                                   Foreground="#7A7A82"
+                                   Margin="0,5,0,16"
+                                   HorizontalAlignment="Center" />
+                        <Button Content="Browse Image..."
+                                Click="AddImageMenuItem_Click"
+                                HorizontalAlignment="Center"
+                                Padding="16,7"
+                                Background="#222226"
+                                Foreground="#EAECEF"
+                                BorderBrush="#34343B"
+                                BorderThickness="1"
+                                FontSize="12"
+                                FontWeight="Medium"
+                                Cursor="Hand">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="Bd"
+                                            Background="{TemplateBinding Background}"
+                                            BorderBrush="{TemplateBinding BorderBrush}"
+                                            BorderThickness="{TemplateBinding BorderThickness}"
+                                            CornerRadius="7"
+                                            Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="#2B2B31" />
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="#4A4A55" />
+                                        </Trigger>
+                                        <Trigger Property="IsPressed" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="#32323A" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Auto-Hiding Top Floating Toolbar -->
+                <Border x:Name="ControlPill"
+                        VerticalAlignment="Top"
+                        HorizontalAlignment="Center"
+                        Margin="10,8,10,0"
+                        CornerRadius="10"
+                        Background="#D6161619"
+                        BorderBrush="#2A2A30"
+                        BorderThickness="1"
+                        Padding="5,4"
+                        Opacity="0"
+                        Visibility="Collapsed"
+                        IsHitTestVisible="False">
+                    <Border.RenderTransform>
+                        <TranslateTransform x:Name="PillTranslate" Y="-8" />
+                    </Border.RenderTransform>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <ToggleButton x:Name="SelectButton"
+                                      Style="{StaticResource TogglePillStyle}"
+                                      IsChecked="True"
+                                      ToolTip="Select / Arrange (V) — Drag items, Alt+Drag to transfer file"
+                                      Margin="0,0,3,0"
+                                      Click="SelectButton_Click">
+                            <Path Width="11" Height="13" Stretch="Uniform"
+                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"
+                                  Data="M4,2 L4,19 L8.8,14.6 L12.2,21 L14.4,19.9 L11,13.4 L17.5,13.4 Z" />
+                        </ToggleButton>
+
+                        <ToggleButton x:Name="PanButton"
+                                      Style="{StaticResource TogglePillStyle}"
+                                      ToolTip="Hand Tool (P) — Pan infinite canvas (Space / Middle-drag anytime)"
+                                      Margin="0,0,3,0"
+                                      Click="PanButton_Click">
+                            <Path Width="12" Height="13" Stretch="Uniform"
+                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"
+                                  Data="M8,11.5 V4.5 A1,1 0 0 1 10,4.5 V10.5 H10.8 V3 A1,1 0 0 1 12.8,3 V10.5 H13.6 V4 A1,1 0 0 1 15.6,4 V11 H16.4 V6.5 A1,1 0 0 1 18.4,6.5 V15 C18.4,18.2 15.8,20.5 12.8,20.5 H10.5 C8.5,20.5 6.7,19.4 5.7,17.7 L3.5,13.8 A1.1,1.1 0 0 1 5.3,12.5 L8,14.8 Z" />
+                        </ToggleButton>
+
+                        <ToggleButton x:Name="EyedropperButton"
+                                      Style="{StaticResource TogglePillStyle}"
+                                      ToolTip="Eyedropper Hex Picker (I or hold Ctrl) — Click to copy #RRGGBB"
+                                      Margin="0,0,3,0"
+                                      Click="EyedropperButton_Click">
+                            <Path Width="12.5" Height="12.5" Stretch="Uniform"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"
+                                  StrokeThickness="1.5"
+                                  StrokeLineJoin="Round"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round"
+                                  Data="M20.2,5.8 L18.2,3.8 C17.4,3 16.1,3 15.3,3.8 L12.8,6.3 L11.4,4.9 L10,6.3 L11.4,7.7 L4,15.1 V20 H8.9 L16.3,12.6 L17.7,14 L19.1,12.6 L17.7,11.2 L20.2,8.7 C21,7.9 21,6.6 20.2,5.8 Z M8.3,18.2 H5.8 V15.7" />
+                        </ToggleButton>
+
+                        <Button x:Name="FitBoardButton"
+                                Style="{StaticResource IconBtnStyle}"
+                                ToolTip="Fit Board to View (R / Double-click canvas)"
+                                Margin="0,0,3,0"
+                                Click="FitBoardButton_Click">
+                            <Path Width="12" Height="12" Stretch="Uniform"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.6"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round"
+                                  Data="M4,9 V4 H9 M15,4 H20 V9 M20,15 V20 H15 M9,20 H4 V15" />
+                        </Button>
+
+                        <ToggleButton x:Name="FlipButton"
+                                      Style="{StaticResource TogglePillStyle}"
+                                      ToolTip="Flip Selected Image (H)"
+                                      Margin="0,0,3,0"
+                                      Click="FlipButton_Click">
+                            <Path Width="13" Height="13" Stretch="Uniform"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"
+                                  StrokeThickness="1.4"
+                                  StrokeLineJoin="Round"
+                                  Data="M12,3 V6 M12,10.5 V13.5 M12,18 V21 M9,6 V18 L3,12 Z M15,6 V18 L21,12 Z" />
+                        </ToggleButton>
+
+                        <ToggleButton x:Name="SnapButton"
+                                      Style="{StaticResource TogglePillStyle}"
+                                      IsChecked="True"
+                                      ToolTip="Smart Snap (S) — Hold Ctrl while dragging to bypass"
+                                      Margin="0,0,3,0"
+                                      Click="SnapButton_Click">
+                            <Path Width="12" Height="12" Stretch="Uniform"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"
+                                  StrokeThickness="1.5"
+                                  StrokeLineJoin="Round"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round"
+                                  Data="M6,4 V12 A6,6 0 0 0 18,12 V4 M6,4 H9 V12 A3,3 0 0 0 15,12 V4 H18 M6,8 H9 M15,8 H18" />
+                        </ToggleButton>
+
+                        <ToggleButton x:Name="TopmostButton"
+                                      Style="{StaticResource TogglePillStyle}"
+                                      IsChecked="True"
+                                      ToolTip="Always on Top (T)"
+                                      Margin="0,0,3,0"
+                                      Click="TopmostButton_Click">
+                            <Path Width="12" Height="12" Stretch="Uniform"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"
+                                  StrokeThickness="1.5"
+                                  StrokeLineJoin="Round"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round"
+                                  Data="M15,4 L20,9 L17.5,11.5 L15.5,10.5 L11.5,14.5 L13,17 L11.5,18.5 L7,14 L2.5,18.5 M7,14 L5.5,12.5 L8,11 L12,7 L11,5 L13.5,2.5 Z" />
+                        </ToggleButton>
+
+                        <ToggleButton x:Name="LockButton"
+                                      Style="{StaticResource TogglePillStyle}"
+                                      ToolTip="Lock Click-Through (Ctrl+Alt+T)"
+                                      Click="LockButton_Click">
+                            <Path Width="11.5" Height="12.5" Stretch="Uniform"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"
+                                  StrokeThickness="1.55"
+                                  StrokeLineJoin="Round"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round"
+                                  Data="M7,11 V7.5 A5,5 0 0 1 16.5,5.5 M5,11 H19 C19.6,11 20,11.4 20,12 V19 C20,20.1 19.1,21 18,21 H6 C4.9,21 4,20.1 4,19 V12 C4,11.4 4.4,11 5,11 Z" />
+                        </ToggleButton>
+                    </StackPanel>
+                </Border>
+
+                <!-- Auto-Hiding Floating Bottom Session / Board Switcher -->
+                <Border x:Name="BottomSwiper"
+                        VerticalAlignment="Bottom"
+                        HorizontalAlignment="Stretch"
+                        Height="64"
+                        Margin="10,0,10,10"
+                        CornerRadius="12"
+                        Background="#E6141416"
+                        BorderBrush="#2A2A30"
+                        BorderThickness="1"
+                        Padding="8,0"
+                        Opacity="0"
+                        Visibility="Collapsed"
+                        IsHitTestVisible="False"
+                        PreviewMouseWheel="BottomSwiper_PreviewMouseWheel">
+                    <Border.RenderTransform>
+                        <TranslateTransform x:Name="SwiperTranslate" Y="10" />
+                    </Border.RenderTransform>
+                    <DockPanel LastChildFill="True">
+                            <!-- Left Board Navigation -->
+                            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
+                                <Button Style="{StaticResource IconBtnStyle}"
+                                        Width="26"
+                                        Height="44"
+                                        ToolTip="Previous Board (Ctrl+Left)"
+                                        Click="PrevBoardButton_Click">
+                                    <Path Width="6" Height="11" Stretch="Uniform"
+                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                          StrokeThickness="1.6"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round"
+                                          Data="M6,1 L1,6 L6,11" />
+                                </Button>
+                                <Button Style="{StaticResource IconBtnStyle}"
+                                        Width="26"
+                                        Height="44"
+                                        ToolTip="Next Board (Ctrl+Right)"
+                                        Click="NextBoardButton_Click">
+                                    <Path Width="6" Height="11" Stretch="Uniform"
+                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                          StrokeThickness="1.6"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round"
+                                          Data="M1,1 L6,6 L1,11" />
+                                </Button>
+                            </StackPanel>
+
+                            <!-- Right New Board (+) and Clear Board Actions -->
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                                <Button Style="{StaticResource IconBtnStyle}"
+                                        Width="28"
+                                        Height="44"
+                                        ToolTip="New Blank Board (Ctrl+N)"
+                                        Click="NewBoardButton_Click">
+                                    <Path Width="11" Height="11" Stretch="Uniform"
+                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                          StrokeThickness="1.6"
+                                          StrokeStartLineCap="Round"
+                                          Data="M5.5,0.5 V10.5 M0.5,5.5 H10.5" />
+                                </Button>
+                                <Button Style="{StaticResource IconBtnStyle}"
+                                        Width="28"
+                                        Height="44"
+                                        Margin="2,0,0,0"
+                                        ToolTip="Clear Active Board"
+                                        Click="ClearBoardButton_Click">
+                                    <Path Width="12" Height="13" Stretch="Uniform"
+                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                          StrokeThickness="1.5"
+                                          StrokeLineJoin="Round"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round"
+                                          Data="M4,6 H20 M19,6 V19 C19,20.1 18.1,21 17,21 H7 C5.9,21 5,20.1 5,19 V6 M9,6 V4 C9,3.4 9.4,3 10,3 H14 C14.6,3 15,3.4 15,4 V6 M10,10.5 V16.5 M14,10.5 V16.5" />
+                                </Button>
+                            </StackPanel>
+
+                            <!-- Board Session Strip -->
+                            <ScrollViewer x:Name="BoardScroller"
+                                          HorizontalScrollBarVisibility="Hidden"
+                                          VerticalScrollBarVisibility="Disabled"
+                                          VerticalAlignment="Center">
+                                <ItemsControl x:Name="BoardList">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="4,0" Width="48" Height="48" Cursor="Hand"
+                                                  ToolTip="{Binding Name}"
+                                                  MouseLeftButtonUp="BoardCard_MouseLeftButtonUp">
+                                                <Grid.ContextMenu>
+                                                    <ContextMenu Opened="BoardCardContextMenu_Opened" Closed="BoardCardContextMenu_Closed">
+                                                        <MenuItem Header="Rename Board (F2)" Click="RenameBoardCardContext_Click" />
+                                                        <MenuItem Header="Delete Board" Click="DeleteBoardCardContext_Click" />
+                                                    </ContextMenu>
+                                                </Grid.ContextMenu>
+
+                                                <Border x:Name="CardBorder"
+                                                        CornerRadius="8"
+                                                        Background="#1B1B20"
+                                                        BorderThickness="1"
+                                                        BorderBrush="#2A2A30"
+                                                        Padding="0"
+                                                        RenderTransformOrigin="0.5,0.5">
+                                                    <Border.RenderTransform>
+                                                        <ScaleTransform ScaleX="1" ScaleY="1" />
+                                                    </Border.RenderTransform>
+                                                    <Grid>
+                                                        <!-- Empty Board Placeholder -->
+                                                        <Path x:Name="EmptyBoardGlyph"
+                                                              Width="14"
+                                                              Height="14"
+                                                              Stretch="Uniform"
+                                                              HorizontalAlignment="Center"
+                                                              VerticalAlignment="Center"
+                                                              Fill="#52525B"
+                                                              Data="M4,4 H9 V9 H4 Z M15,4 H20 V9 H15 Z M4,15 H9 V20 H4 Z M15,15 H20 V20 H15 Z" />
+
+                                                        <!-- Rounded ImageBrush Cover when Board has Items -->
+                                                        <Border x:Name="CoverBorder"
+                                                                Visibility="Collapsed"
+                                                                CornerRadius="6.5"
+                                                                SnapsToDevicePixels="True"
+                                                                RenderOptions.BitmapScalingMode="HighQuality">
+                                                            <Border.Background>
+                                                                <ImageBrush ImageSource="{Binding CoverThumbnail}"
+                                                                            Stretch="UniformToFill"
+                                                                            AlignmentX="Center"
+                                                                            AlignmentY="Center" />
+                                                            </Border.Background>
+                                                        </Border>
+
+                                                        <!-- Subtle Item Count Pill -->
+                                                        <Border x:Name="CountBadge"
+                                                                Visibility="Collapsed"
+                                                                HorizontalAlignment="Right"
+                                                                VerticalAlignment="Bottom"
+                                                                Margin="3"
+                                                                Padding="4,1"
+                                                                CornerRadius="4"
+                                                                Background="#CC141416">
+                                                            <TextBlock Text="{Binding ItemCount}"
+                                                                       FontSize="9"
+                                                                       FontWeight="SemiBold"
+                                                                       Foreground="#E4E4E7" />
+                                                        </Border>
+                                                    </Grid>
+                                                </Border>
+
+                                                <Button x:Name="DeleteBoardBtn"
+                                                        HorizontalAlignment="Right"
+                                                        VerticalAlignment="Top"
+                                                        Margin="3"
+                                                        Width="15"
+                                                        Height="15"
+                                                        Visibility="Collapsed"
+                                                        ToolTip="Delete Board"
+                                                        Click="DeleteBoardButton_Click">
+                                                    <Button.Template>
+                                                        <ControlTemplate TargetType="Button">
+                                                            <Border Background="#CC141416" CornerRadius="7.5">
+                                                                <Path Width="6" Height="6" Stretch="Uniform"
+                                                                      Stroke="#F4F4F5" StrokeThickness="1.5"
+                                                                      Data="M1,1 L7,7 M7,1 L1,7"
+                                                                      HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                            </Border>
+                                                        </ControlTemplate>
+                                                    </Button.Template>
+                                                </Button>
+                                            </Grid>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding HasItems}" Value="True">
+                                                    <Setter TargetName="EmptyBoardGlyph" Property="Visibility" Value="Collapsed" />
+                                                    <Setter TargetName="CoverBorder" Property="Visibility" Value="Visible" />
+                                                    <Setter TargetName="CountBadge" Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                    <Setter TargetName="CardBorder" Property="BorderBrush" Value="#E4E4E7" />
+                                                    <Setter TargetName="CardBorder" Property="BorderThickness" Value="1.5" />
+                                                    <Setter TargetName="CardBorder" Property="Padding" Value="1" />
+                                                </DataTrigger>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="DeleteBoardBtn" Property="Visibility" Value="Visible" />
+                                                    <Trigger.EnterActions>
+                                                        <BeginStoryboard>
+                                                            <Storyboard>
+                                                                <DoubleAnimation Storyboard.TargetName="CardBorder"
+                                                                                 Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
+                                                                                 To="1.07" Duration="0:0:0.13">
+                                                                    <DoubleAnimation.EasingFunction>
+                                                                        <CubicEase EasingMode="EaseOut" />
+                                                                    </DoubleAnimation.EasingFunction>
+                                                                </DoubleAnimation>
+                                                                <DoubleAnimation Storyboard.TargetName="CardBorder"
+                                                                                 Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                                                                                 To="1.07" Duration="0:0:0.13">
+                                                                    <DoubleAnimation.EasingFunction>
+                                                                        <CubicEase EasingMode="EaseOut" />
+                                                                    </DoubleAnimation.EasingFunction>
+                                                                </DoubleAnimation>
+                                                            </Storyboard>
+                                                        </BeginStoryboard>
+                                                    </Trigger.EnterActions>
+                                                    <Trigger.ExitActions>
+                                                        <BeginStoryboard>
+                                                            <Storyboard>
+                                                                <DoubleAnimation Storyboard.TargetName="CardBorder"
+                                                                                 Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
+                                                                                 To="1.0" Duration="0:0:0.12" />
+                                                                <DoubleAnimation Storyboard.TargetName="CardBorder"
+                                                                                 Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                                                                                 To="1.0" Duration="0:0:0.12" />
+                                                            </Storyboard>
+                                                        </BeginStoryboard>
+                                                    </Trigger.ExitActions>
+                                                </Trigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </Border>
+
+                <!-- Floating Eyedropper Zoom Loupe + Live Hex Swatch -->
+                <Border x:Name="ColorPreviewPill"
+                        Visibility="Collapsed"
+                        IsHitTestVisible="False"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Top"
+                        Padding="6"
+                        CornerRadius="10"
+                        Background="#F018181C"
+                        BorderBrush="#34343D"
+                        BorderThickness="1">
+                    <Border.RenderTransform>
+                        <TranslateTransform x:Name="ColorPreviewTranslate" X="0" Y="0" />
+                    </Border.RenderTransform>
+                    <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
+                        <Border Width="72"
+                                Height="72"
+                                CornerRadius="7"
+                                BorderBrush="#3A3A44"
+                                BorderThickness="1"
+                                SnapsToDevicePixels="True"
+                                Margin="0,0,0,6">
+                            <Grid>
+                                <Border x:Name="LoupeSurface"
+                                        CornerRadius="6"
+                                        SnapsToDevicePixels="True"
+                                        RenderOptions.BitmapScalingMode="NearestNeighbor">
+                                    <Border.Background>
+                                        <ImageBrush x:Name="LoupeImageBrush" Stretch="Fill" />
+                                    </Border.Background>
+                                </Border>
+                                <Border Width="10"
+                                        Height="10"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        BorderBrush="#CC000000"
+                                        BorderThickness="1"
+                                        SnapsToDevicePixels="True">
+                                    <Border BorderBrush="#FFFFFFFF"
+                                            BorderThickness="1"
+                                            SnapsToDevicePixels="True" />
+                                </Border>
+                            </Grid>
+                        </Border>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Border x:Name="ColorPreviewSwatch"
+                                    Width="12"
+                                    Height="12"
+                                    CornerRadius="3"
+                                    BorderBrush="#44FFFFFF"
+                                    BorderThickness="1"
+                                    Background="#111113" />
+                            <TextBlock x:Name="ColorPreviewText"
+                                       Text="#111113"
+                                       FontFamily="Consolas"
+                                       FontSize="11"
+                                       Foreground="#F4F4F5"
+                                       Margin="5,0,0,0"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Drag-and-Drop Overlay -->
+                <Border x:Name="DropOverlay"
+                        Visibility="Collapsed"
+                        Opacity="0"
+                        IsHitTestVisible="False"
+                        Background="#A8111113"
+                        BorderBrush="#E4E4E7"
+                        BorderThickness="1.5"
+                        Margin="12"
+                        CornerRadius="10">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock Text="Drop onto board"
+                                   FontSize="14"
+                                   FontWeight="SemiBold"
+                                   Foreground="#F4F4F5"
+                                   HorizontalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Subtle Status Toast -->
+                <Border x:Name="ToastBanner"
+                        Visibility="Collapsed"
+                        Opacity="0"
+                        IsHitTestVisible="False"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Top"
+                        Margin="0,50,0,0"
+                        Padding="11,5"
+                        CornerRadius="8"
+                        Background="#EA1A1A1E"
+                        BorderBrush="#2D2D33"
+                        BorderThickness="1">
+                    <Border.RenderTransform>
+                        <TranslateTransform x:Name="ToastTranslate" Y="-6" />
+                    </Border.RenderTransform>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border x:Name="ToastSwatch"
+                                Visibility="Collapsed"
+                                Width="11"
+                                Height="11"
+                                CornerRadius="3"
+                                Margin="0,0,6,0"
+                                BorderBrush="#44FFFFFF"
+                                BorderThickness="1" />
+                        <TextBlock x:Name="ToastText"
+                                   FontSize="11.5"
+                                   Foreground="#E4E4E7" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>
