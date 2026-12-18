@@ -82,6 +82,11 @@ public static class Win32Helper
         (GetAsyncKeyState(VkMenu) & 0x8000) == 0 &&
         (GetAsyncKeyState(VkShift) & 0x8000) == 0;
 
+    public static bool IsAltOnlyPressed() =>
+        (GetAsyncKeyState(VkMenu) & 0x8000) != 0 &&
+        (GetAsyncKeyState(VkControl) & 0x8000) == 0 &&
+        (GetAsyncKeyState(VkShift) & 0x8000) == 0;
+
     public static void TrimWorkingSet()
     {
         try

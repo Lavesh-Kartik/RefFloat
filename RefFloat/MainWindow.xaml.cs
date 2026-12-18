@@ -47,11 +47,9 @@ public partial class MainWindow : Window
     private readonly ObservableCollection<CanvasImageItem> _activeItems = new();
     private readonly HashSet<CanvasImageItem> _selectedItems = new();
     private readonly DispatcherTimer _toastTimer = new() { Interval = TimeSpan.FromSeconds(2.2) };
-    private readonly DispatcherTimer _ctrlEyedropperDelayTimer = new() { Interval = TimeSpan.FromMilliseconds(75) };
     private readonly DispatcherTimer _saveDebounceTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
     private readonly DispatcherTimer _viewportDecodeTimer = new() { Interval = TimeSpan.FromMilliseconds(140) };
     private bool _hasPendingSave;
-    private long _suppressCtrlEyedropperUntilTick;
     private readonly WriteableBitmap _loupeBitmap = new(LoupeGridSize, LoupeGridSize, 96, 96, PixelFormats.Bgra32, null);
     private readonly byte[] _loupePixels = new byte[LoupeGridSize * LoupeGridSize * 4];
     private readonly SolidColorBrush _previewSwatchBrush = new(CanvasBgColor);
@@ -136,12 +134,6 @@ public partial class MainWindow : Window
         {
             _toastTimer.Stop();
             HideToast();
-        };
-
-        _ctrlEyedropperDelayTimer.Tick += (_, _) =>
-        {
-            _ctrlEyedropperDelayTimer.Stop();
-            RefreshHoverEyedropper();
         };
 
         _saveDebounceTimer.Tick += (_, _) =>
@@ -1106,24 +1098,26 @@ public partial class MainWindow : Window
         UpdateToolState();
     }
 
-    private bool IsCtrlHoverEyedropperActive =>
+    private bool IsAltHoverEyedropperActive =>
         !_isLocked &&
         !_isPanning &&
+        !_isMarqueeSelecting &&
+        !_isDraggingItem &&
         _movingItem is null &&
         _resizingItem is null &&
         !(BoardRenameBox.IsVisible && BoardRenameBox.IsKeyboardFocusWithin) &&
         !Keyboard.IsKeyDown(Key.Space) &&
-        !_ctrlEyedropperDelayTimer.IsEnabled &&
-        Environment.TickCount64 >= _suppressCtrlEyedropperUntilTick &&
-        Win32Helper.IsControlOnlyPressed();
+        Win32Helper.IsAltOnlyPressed();
 
     private bool IsEyedropperModeActive =>
         !_isLocked &&
         !_isPanning &&
+        !_isMarqueeSelecting &&
+        !_isDraggingItem &&
         _movingItem is null &&
         _resizingItem is null &&
         !Keyboard.IsKeyDown(Key.Space) &&
-        (_activeTool == WorkspaceTool.Eyedropper || IsCtrlHoverEyedropperActive);
+        (_activeTool == WorkspaceTool.Eyedropper || IsAltHoverEyedropperActive);
 
     private void RefreshHoverEyedropper()
     {
@@ -1563,15 +1557,6 @@ public partial class MainWindow : Window
 
     private void ViewportGrid_MouseWheel(object sender, MouseWheelEventArgs e)
     {
-        _ctrlEyedropperDelayTimer.Stop();
-        _suppressCtrlEyedropperUntilTick = Environment.TickCount64 + 450;
-        if (ColorPreviewPill.Visibility == Visibility.Visible && _activeTool != WorkspaceTool.Eyedropper)
-        {
-            ColorPreviewPill.Visibility = Visibility.Collapsed;
-        }
-
-        UpdateToolState();
-
         double factor = e.Delta > 0 ? 1.12 : 1.0 / 1.12;
         double newZoom = Math.Clamp(_cameraZoom * factor, MinZoom, MaxZoom);
         if (Math.Abs(newZoom - _cameraZoom) < 0.0001)
@@ -1630,15 +1615,6 @@ public partial class MainWindow : Window
         {
             _selectedItem = item;
             SyncSelectionToolbarState();
-        }
-
-        if ((Keyboard.Modifiers & ModifierKeys.Alt) == ModifierKeys.Alt)
-        {
-            _dragOutArmedItem = item;
-            _dragOutStartPoint = e.GetPosition(this);
-            element.CaptureMouse();
-            e.Handled = true;
-            return;
         }
 
         _movingItem = item;
@@ -2365,22 +2341,21 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (e.Key is Key.LeftCtrl or Key.RightCtrl)
-        {
-            if (!e.IsRepeat && Environment.TickCount64 >= _suppressCtrlEyedropperUntilTick)
-            {
-                _ctrlEyedropperDelayTimer.Stop();
-                _ctrlEyedropperDelayTimer.Start();
-            }
-
-            return;
-        }
-
-        if (e.Key is Key.LeftAlt or Key.RightAlt or Key.LeftShift or Key.RightShift)
+        if (e.Key == Key.System && e.SystemKey is Key.LeftAlt or Key.RightAlt)
         {
             if (!e.IsRepeat)
             {
-                _ctrlEyedropperDelayTimer.Stop();
+                RefreshHoverEyedropper();
+            }
+
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key is Key.LeftAlt or Key.RightAlt or Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift)
+        {
+            if (!e.IsRepeat)
+            {
                 RefreshHoverEyedropper();
             }
 
@@ -2503,17 +2478,20 @@ public partial class MainWindow : Window
 
     private void MainWindow_PreviewKeyUp(object sender, KeyEventArgs e)
     {
-        if (e.Key is Key.LeftCtrl or Key.RightCtrl)
+        if (e.Key == Key.System && e.SystemKey is Key.LeftAlt or Key.RightAlt)
         {
-            _ctrlEyedropperDelayTimer.Stop();
             RefreshHoverEyedropper();
+            e.Handled = true;
             return;
         }
 
-        if (e.Key is Key.Space or Key.LeftAlt or Key.RightAlt or Key.LeftShift or Key.RightShift)
+        if (e.Key is Key.Space or Key.LeftAlt or Key.RightAlt or Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift)
         {
-            _ctrlEyedropperDelayTimer.Stop();
             RefreshHoverEyedropper();
+            if (e.Key is Key.LeftAlt or Key.RightAlt)
+            {
+                e.Handled = true;
+            }
         }
     }
 
@@ -2763,7 +2741,6 @@ public partial class MainWindow : Window
     private void MainWindow_Closed(object? sender, EventArgs e)
     {
         _toastTimer.Stop();
-        _ctrlEyedropperDelayTimer.Stop();
         _saveDebounceTimer.Stop();
         _viewportDecodeTimer.Stop();
         SaveWorkspace(immediate: true);

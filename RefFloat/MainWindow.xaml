@@ -39,7 +39,7 @@
             <Separator Background="#232327" />
             <MenuItem x:Name="CtxSelectMenuItem" Header="Select / Arrange (V)" IsCheckable="True" IsChecked="True" Click="CtxSelectMenuItem_Click" />
             <MenuItem x:Name="CtxPanMenuItem" Header="Hand Tool (P)" IsCheckable="True" Click="CtxPanMenuItem_Click" />
-            <MenuItem x:Name="CtxEyedropperMenuItem" Header="Eyedropper Hex (I / Hold Ctrl)" IsCheckable="True" Click="CtxEyedropperMenuItem_Click" />
+            <MenuItem x:Name="CtxEyedropperMenuItem" Header="Eyedropper Hex (I / Hold Alt)" IsCheckable="True" Click="CtxEyedropperMenuItem_Click" />
             <MenuItem Header="Fit Board (R)" Click="FitBoardButton_Click" />
             <MenuItem Header="Flip Selected (H)" Click="FlipSelectedMenuItem_Click" />
             <MenuItem x:Name="CtxSnapMenuItem" Header="Smart Snap (S)" IsCheckable="True" IsChecked="True" Click="CtxSnapMenuItem_Click" />
@@ -259,7 +259,7 @@
                                                 BorderBrush="#3A3A44"
                                                 BorderThickness="1"
                                                 Cursor="Hand"
-                                                ToolTip="Drag out to transfer PNG to another app or folder (or Alt+Drag image)"
+                                                ToolTip="Drag out to transfer PNG to another app or folder"
                                                 MouseLeftButtonDown="DragOutHandle_MouseLeftButtonDown"
                                                 MouseMove="DragOutHandle_MouseMove"
                                                 MouseLeftButtonUp="DragOutHandle_MouseLeftButtonUp">
@@ -454,7 +454,7 @@
                         <ToggleButton x:Name="SelectButton"
                                       Style="{StaticResource TogglePillStyle}"
                                       IsChecked="True"
-                                      ToolTip="Select / Arrange (V) — Drag items, Alt+Drag to transfer file"
+                                      ToolTip="Select / Arrange (V) — Drag items, Shift+Drag marquee"
                                       Margin="0,0,3,0"
                                       Click="SelectButton_Click">
                             <Path Width="11" Height="13" Stretch="Uniform"
@@ -474,7 +474,7 @@
 
                         <ToggleButton x:Name="EyedropperButton"
                                       Style="{StaticResource TogglePillStyle}"
-                                      ToolTip="Eyedropper Hex Picker (I or hold Ctrl) — Click to copy #RRGGBB"
+                                      ToolTip="Eyedropper Hex Picker (I or hold Alt) — Click to copy #RRGGBB"
                                       Margin="0,0,3,0"
                                       Click="EyedropperButton_Click">
                             <Path Width="12.5" Height="12.5" Stretch="Uniform"

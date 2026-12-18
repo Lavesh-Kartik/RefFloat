@@ -16,7 +16,7 @@ RefFloat keeps your reference sheets floating smoothly above Krita, Photoshop, C
 - **Requirements**: Windows 10/11 (x64) with [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) (framework-dependent single-file binary, ~2.5 MB).
 - **Verify SHA-256** (`v1.0.0`):
   ```text
-  EDAA6E1F4C8A6DE65DFCFE8ED1D7F01F8C95593CD88D9618E7F3C7AD182BF08A
+  A8894E5B0162B5D9D7A9971B77B04E338D87B85FE824DA814A0925D3B9168B73
   ```
 - **Privacy & Network Behavior**: RefFloat stores all workspace boards and cached PNGs locally under `%TEMP%\RefFloat\cache`. It performs **no telemetry** and only makes outbound HTTP requests when you explicitly drag a remote `<img>` URL from a web browser onto the canvas.
 
@@ -29,10 +29,10 @@ RefFloat keeps your reference sheets floating smoothly above Krita, Photoshop, C
 - **Uncluttered Auto-Hiding Chrome**: The top floating toolbar slides in only when hovering near the top edge, and the bottom board strip slides in only when hovering near the bottom edge (collapsing completely when idle so the canvas owns 100% of the viewport below the 38px header).
 - **Cursor-Anchored Zoom & Smooth Pan**: Scroll wheel zooms cleanly (`0.05×`–`10×`) around the cursor over an adaptive dot grid; drag empty canvas, middle-drag, or hold `Space` to pan anywhere.
 
-### Krita-Style Hold-`Ctrl` Zoom Eyedropper
-- **Zero-Click Activation**: Hold **`Ctrl`** while hovering over RefFloat (even while Krita or another painting app has focus) to open a crisp **`9×9` nearest-neighbor pixel zoom loupe** with a high-contrast center target reticle and live `#RRGGBB` readout.
-- **Auto-Copy to Clipboard**: Left-click while holding `Ctrl` (or toggle permanent Eyedropper mode with **`I`**) to sample the pixel and immediately copy uppercase `#RRGGBB` hex to your clipboard. Inverse-rotates and honors horizontal flips for pixel-accurate sampling.
-- **Touchpad Pinch Safe**: Includes a short hold guard and post-wheel suppression so two-finger Precision Touchpad pinch-zooming never triggers the color picker accidentally.
+### Krita-Style Hold-`Alt` Zoom Eyedropper
+- **Zero-Click Activation**: Hold **`Alt`** while hovering over RefFloat (even while Krita or another painting app has focus) to open a crisp **`9×9` nearest-neighbor pixel zoom loupe** with a high-contrast center target reticle and live `#RRGGBB` readout.
+- **Auto-Copy to Clipboard**: Left-click while holding `Alt` (or toggle permanent Eyedropper mode with **`I`**) to sample the pixel and immediately copy uppercase `#RRGGBB` hex to your clipboard. Inverse-rotates and honors horizontal flips for pixel-accurate sampling.
+- **Zero Conflict with `Ctrl` Shortcuts**: Using `Alt` keeps `Ctrl+Z` undo/redo, `Ctrl+V` paste, and two-finger touchpad pinch-zoom completely separate from color picking.
 
 ### Arrangement, Smart Snapping & Rotation
 - **Smart Snapping (`S`)**: Automatically snaps moving images' **Left / Center / Right** and **Top / Center / Bottom** edges (including flush alignment) to sibling images with `1px` screen-space dashed guides, falling back to the `28px` world grid. Guidelines appear only once you start dragging (`≥ 3px`). Hold `Ctrl` mid-drag to move freely.
@@ -42,7 +42,7 @@ RefFloat keeps your reference sheets floating smoothly above Krita, Photoshop, C
 
 ### Drag-In, Outbound PNG Transfer & Always-on-Top Lock
 - **Drag In or Paste**: Drop local files (`PNG`, `JPG`, `WebP`, `GIF`, `BMP`, `TIFF`), browser images (`CF_HTML` / URLs / base64 data URIs), or paste (`Ctrl + V`) straight from clipboard.
-- **Drag Out to Other Apps**: **`Alt + Drag`** an image (or drag its top-right export handle) to drop a normalized PNG directly into Krita, folders, or other Windows apps.
+- **Drag Out to Other Apps**: Drag the selected image's top-right export handle to drop a normalized PNG directly into Krita, folders, or other Windows apps.
 - **Click-Through Lock Mode (`Ctrl + Alt + T`)**: Makes the main canvas mouse-transparent over your painting area while keeping a tiny `28×28` clickable padlock badge floating in the top-right corner so you can unlock anytime with a single click or hotkey.
 - **Lightweight Memory Management**:
   - Caps ingested assets cleanly (`4096px` max dimension, `1280px` board decode width, `96px` JPEG board covers).
@@ -58,14 +58,14 @@ RefFloat keeps your reference sheets floating smoothly above Krita, Photoshop, C
 | Pan Canvas | Drag empty area / Middle-drag / `Space` + Drag / `P` |
 | Zoom Canvas | Mouse Wheel (or Touchpad Pinch) |
 | Fit Board to View | `R` / `0` / Double-click empty canvas |
-| Eyedropper (`#RRGGBB` + Zoom Loupe) | Hold **`Ctrl`** + Hover & Click, or toggle **`I`** |
+| Eyedropper (`#RRGGBB` + Zoom Loupe) | Hold **`Alt`** + Hover & Click, or toggle **`I`** |
 | Multi-Select Marquee / Toggle / All | **`Shift`** + Drag empty canvas / **`Shift`** + Click / `Ctrl + A` |
 | Free Move (Bypass Snap) | Hold `Ctrl` *while* dragging an image |
 | Toggle Smart Snapping | `S` |
 | Undo / Redo | `Ctrl + Z` / `Ctrl + Y` (or `Ctrl + Shift + Z`) |
 | Flip Horizontal | `H` |
 | Rotate ±90° / ±15° / Reset | `Q` / `E` · `Shift + Q` / `Shift + E` · `Shift + R` (or `Alt + Corner Drag`) |
-| Transfer PNG Out to App/Folder | `Alt + Drag` image (or use top-right handle) |
+| Transfer PNG Out to App/Folder | Drag selected item's top-right export handle |
 | Paste / Copy Selected Image | `Ctrl + V` / `Ctrl + C` |
 | Delete Selected | `Del` |
 | New / Next / Prev / Rename Board | `Ctrl + N` / `Ctrl + Right` / `Ctrl + Left` / `F2` |
